@@ -2,7 +2,7 @@
    After the first online visit, the page and the image are served from the
    device even with no internet connection. When online, the cached copies
    are refreshed in the background so updates still arrive. */
-var CACHE = 'tv-image-v1';
+var CACHE = 'tv-image-v2';
 var IMAGE_URL = 'https://github.com/devendrapoonia/tv-image/releases/download/v1/image.jpg';
 
 self.addEventListener('install', function (event) {
@@ -10,8 +10,10 @@ self.addEventListener('install', function (event) {
     caches.open(CACHE)
       .then(function (cache) {
         return cache.addAll(['./', 'index.html']).then(function () {
-          // Cross-origin image: store an opaque copy; never fail install on it.
-          return cache.add(new Request(IMAGE_URL, { mode: 'no-cors' })).catch(function () {});
+          // Cross-origin image: fetch + put (cache.add rejects opaque responses).
+          return fetch(new Request(IMAGE_URL, { mode: 'no-cors' }))
+            .then(function (resp) { return cache.put(IMAGE_URL, resp); })
+            .catch(function () {});
         });
       })
       .then(function () { return self.skipWaiting(); })
